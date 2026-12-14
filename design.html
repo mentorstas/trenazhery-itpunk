@@ -785,11 +785,15 @@ const HANDLERS = {
   }
 };
 
+// варианты ответа показываем в перемешанном порядке: постоянном для задачи (не прыгает после «Заново»),
+// но не зависящем от того, как вопрос записан — иначе верный ответ почти всегда был первым
+const optOrder = k => { let h = 2166136261; for (const ch of String(k.q || '')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const a = k.opts.map((_, j) => j); for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const r = h % (i + 1); [a[i], a[r]] = [a[r], a[i]]; } return a; };
 function choiceH(k, c, multi) {
   const sel = new Set();
-  c.body.innerHTML = `<p class="ctx" style="margin:0 0 10px">${multi ? 'Можно выбрать несколько вариантов.' : 'Один правильный ответ.'}</p><div class="opts">${k.opts.map((o, j) => `<button type="button" class="opt ${multi ? '' : 'r'}" data-j="${j}"><span class="mk"></span><span>${o[0]}<span class="why" hidden>${o[2]}</span></span></button>`).join('')}</div>`;
+  c.body.innerHTML = `<p class="ctx" style="margin:0 0 10px">${multi ? 'Можно выбрать несколько вариантов.' : 'Один правильный ответ.'}</p><div class="opts">${optOrder(k).map(j => [k.opts[j], j]).map(([o, j]) => `<button type="button" class="opt ${multi ? '' : 'r'}" data-j="${j}"><span class="mk"></span><span>${o[0]}<span class="why" hidden>${o[2]}</span></span></button>`).join('')}</div>`;
   const btns = [...c.body.querySelectorAll('.opt')];
-  const paint = () => btns.forEach((x, n) => { x.classList.toggle('sel', sel.has(n)); x.querySelector('.mk').textContent = sel.has(n) ? (multi ? '✓' : '●') : ''; });
+  const paint = () => btns.forEach(x => { const n = +x.dataset.j; x.classList.toggle('sel', sel.has(n)); x.querySelector('.mk').textContent = sel.has(n) ? (multi ? '✓' : '●') : ''; });
   btns.forEach(b => b.addEventListener('click', () => { if (c.done) return; const j = +b.dataset.j; if (!multi) sel.clear(); sel.has(j) && multi ? sel.delete(j) : sel.add(j); paint(); }));
   const okSet = k.opts.map((o, j) => o[1] ? j : -1).filter(j => j >= 0);
   return {
@@ -801,7 +805,7 @@ function choiceH(k, c, multi) {
       return { ok, title: ok ? 'Верно!' : 'Пока не так', items: ok ? [] : [`Верных выбрано: ${right} из ${okSet.length}`, wrong ? `Неверных выбрано: ${wrong}` : 'Неверных среди выбранных нет — каких-то не хватает'] };
     },
     reveal() {
-      btns.forEach((b, j) => { const s = sel.has(j), ok = !!k.opts[j][1]; b.classList.remove('sel'); if (s && ok) { b.classList.add('good'); b.querySelector('.mk').textContent = '✓'; } else if (s) { b.classList.add('wrong'); b.querySelector('.mk').textContent = '✕'; } else if (ok) { b.classList.add('miss'); } b.querySelector('.why').hidden = false; });
+      btns.forEach(b => { const j = +b.dataset.j, s = sel.has(j), ok = !!k.opts[j][1]; b.classList.remove('sel'); if (s && ok) { b.classList.add('good'); b.querySelector('.mk').textContent = '✓'; } else if (s) { b.classList.add('wrong'); b.querySelector('.mk').textContent = '✕'; } else if (ok) { b.classList.add('miss'); } b.querySelector('.why').hidden = false; });
     }
   };
 }
