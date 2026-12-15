@@ -111,7 +111,8 @@
   }
 
   var page = (location.pathname.split('/').pop() || 'index.html').replace('.html', '');
-  var PAGE_KEY = {theory: 'thr1', types: 'tyt1', design: 'tdt2', req: 'rqt1', mobile: 'mob1', tools: 'tool1', web: 'web1', api: 'api1', sql: 'sql1', aqa: 'aqa1'}[page];
+  var ME = document.currentScript && document.currentScript.dataset.key;   // отдельная ссылка (/sql/) говорит ключ сама
+  var PAGE_KEY = ME || {theory: 'thr1', types: 'tyt1', design: 'tdt2', req: 'rqt1', mobile: 'mob1', tools: 'tool1', web: 'web1', api: 'api1', sql: 'sql1', aqa: 'aqa1'}[page];
   var keysHere = PAGE_KEY ? [PAGE_KEY] : (page === 'index' || page === '' ? KEYS : []);
 
   function onChanged() {
@@ -133,7 +134,7 @@
 
   // подпись на главной: где хранится прогресс
   function note() {
-    if (page !== 'index' && page !== '') return;
+    if (PAGE_KEY || (page !== 'index' && page !== '')) return;
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
     while ((n = walker.nextNode())) {
       if (n.nodeValue.indexOf('Прогресс сохраняется в этом браузере') >= 0) {
